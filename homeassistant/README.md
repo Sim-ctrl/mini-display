@@ -3,7 +3,7 @@ Obacht: Die Script kann man nicht 1zu1 übernehmen. Meine Entitäten sind von me
 Mein Design habe ich selbst Entworfen. Ich mag im PV Gagone die Faben AMBER und GREW. Zudem ist Minecraft das beste bisher entworfene Computerspiel, somit habe ich die Schriftart dem Game entsprechend angepasst und ich denke das kann sich sehen lassen:
 <img width="825" height="825" alt="image" src="https://github.com/user-attachments/assets/72276beb-7f52-4a8e-a6e2-e73805f17f4c" />
 
-Ich habe zudem noch eine zweite Oberfläche entworfen, da mit die PV Überschusswerte auch wichtig waren: 
+Ich habe zudem noch eine zweite Oberfläche entworfen, da mir die PV Überschusswerte auch wichtig waren. So sieht also erweitertePVanzeige.yml auf dem Bildschirm aus:
 <img width="825" height="825" alt="image" src="https://github.com/user-attachments/assets/10ac932f-1c3f-443a-8280-3ae38596c7aa" />
 
 
