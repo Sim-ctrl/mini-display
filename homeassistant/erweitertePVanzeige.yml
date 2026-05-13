@@ -1,0 +1,280 @@
+esphome:
+  name: bildschirm
+  friendly_name: Mini Display TV
+
+
+esp8266:
+  board: esp01_1m
+
+
+logger:
+
+
+api:
+
+
+web_server:
+  port: 80
+
+
+ota:
+  - platform: esphome
+
+
+wifi:
+  ssid: "WLANname"
+  password: "WLANpasswort"
+
+  ap:
+    ssid: "BackupWLAN(bspw. Handyhotspot)"
+    password: "BackupWLANpasswort"
+
+
+captive_portal:
+
+spi:
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+  interface: hardware
+  id: spihwd
+
+output:
+  - platform: esp8266_pwm
+    pin: GPIO5
+    frequency: 200 Hz
+    inverted: true
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Backlight"
+    id: backlight
+    restore_mode: RESTORE_AND_ON
+
+font:
+  - file: "gfonts://Press+Start+2P"
+    id: font_winzig
+    size: 8
+
+  - file: "gfonts://Press+Start+2P"
+    id: font_tiny
+    size: 14
+
+  - file: "gfonts://Press+Start+2P"
+    id: font_small
+    size: 16
+
+  - file: "gfonts://Press+Start+2P"
+    id: font_medium
+    size: 20
+
+  - file: "gfonts://Press+Start+2P"
+    id: font_big
+    size: 26
+
+  - file: "gfonts://Press+Start+2P"
+    id: font_big_big
+    size: 32
+
+
+color:
+  - id: mc_bg
+    red: 6%
+    green: 7%
+    blue: 6%
+
+  - id: mc_panel
+    red: 34%
+    green: 36%
+    blue: 34%
+
+  - id: mc_border
+    red: 56%
+    green: 58%
+    blue: 55%
+
+  - id: mc_text
+    red: 94%
+    green: 95%
+    blue: 92%
+
+  - id: mc_green
+    red: 45%
+    green: 78%
+    blue: 36%
+
+  - id: mc_red
+    red: 84%
+    green: 34%
+    blue: 26%
+
+  - id: mc_gold
+    red: 94%
+    green: 80%
+    blue: 30%
+
+  - id: mc_blue
+    red: 47%
+    green: 67%
+    blue: 95%
+
+  - id: mc_amber
+    red: 86%
+    green: 62%
+    blue: 18%
+
+sensor:
+  - platform: homeassistant
+    id: pv_power
+    entity_id: sensor.goodwe_pv_power
+
+  - platform: homeassistant
+    id: grid_total
+    entity_id: sensor.goodwe_active_power_total
+
+  - platform: homeassistant
+    id: battery_soc
+    entity_id: sensor.goodwe_battery_state_of_charge
+
+  - platform: homeassistant
+    id: temp_out
+    entity_id: sensor.pi50_temperatur
+
+  - platform: homeassistant
+    id: temp_in
+    entity_id: sensor.pi51_temperatur_2
+
+  - platform: homeassistant
+    id: temp_wr
+    entity_id: sensor.goodwe_inverter_temperature_air
+
+  - platform: homeassistant
+    entity_id: sensor.goodwe_house_consumption
+    id: house_consumption
+
+text_sensor:
+  - platform: homeassistant
+    id: goodwe_ts
+    entity_id: sensor.goodwe_timestamp
+
+display:
+  - platform: mipi_spi
+    model: st7789v
+    spi_id: spihwd
+    dimensions:
+      height: 240
+      width: 240
+      offset_height: 0
+      offset_width: 0
+    invert_colors: true
+    dc_pin: GPIO0
+    reset_pin: GPIO2
+    color_depth: 8
+    update_interval: 5s
+    id: disp
+    spi_mode: mode3
+    lambda: |-
+      it.fill(id(mc_bg));
+
+      float grid = id(grid_total).state;
+      float buy = 0;
+      float sell = 0;
+      if (!isnan(grid)) {
+        if (grid < 0) {
+          buy = -grid;
+          sell = 0;
+        } else {
+          buy = 0;
+          sell = grid;
+        }
+      }
+
+      float soc = id(battery_soc).state;
+      if (isnan(soc)) soc = 0;
+      if (soc < 0) soc = 0;
+      if (soc > 100) soc = 100;
+
+      std::string ts = id(goodwe_ts).state;
+      std::string uhr = "--:--";
+      std::string sek = "--";
+      if (ts.length() >= 19) {
+        uhr = ts.substr(11, 5);
+        sek = ts.substr(17, 2);
+      } else if (ts.length() >= 16) {
+        uhr = ts.substr(11, 5);
+      }
+      //Uhrzeit:
+      it.rectangle(4, 4, 232, 232, id(mc_border));
+      it.filled_rectangle(8, 8, 224, 30, id(mc_amber));
+      it.printf(14, 12, id(font_big), id(mc_text), "%s", uhr.c_str());
+      it.printf(145, 12, id(font_small), id(mc_text), ":%s", sek.c_str());
+      //2ter Block:
+      it.filled_rectangle(8, 40, 224, 46, id(mc_panel));
+      it.print(12, 50, id(font_big), id(mc_gold), "PV");
+      if (!isnan(id(pv_power).state)) {
+        it.printf(72, 50, id(font_big_big), id(mc_text), "%.0fW", id(pv_power).state);
+      } else {
+        it.print(72, 50, id(font_big_big), id(mc_text), "---");
+      }
+      
+
+            // VK / KAUF + UEBERSCHUSS Block
+      it.filled_rectangle(8, 88, 224, 46, id(mc_panel));
+
+      // Trennlinie in der Mitte
+      it.line(120, 94, 120, 128, id(mc_border));
+
+      // LINKE HÄLFTE: nur KAUF oder VK
+      if (sell > 0) {
+        it.print(10, 95, id(font_small), id(mc_green), "VK");
+        it.printf(42, 112, id(font_medium), id(mc_text), "%.0fW", sell);
+      } else if (buy > 0) {
+        it.print(10, 95, id(font_small), id(mc_red), "KAUF");
+        it.printf(42, 112, id(font_medium), id(mc_text), "%.0fW", buy);
+      } else {
+        it.print(44, 102, id(font_small), id(mc_text), "--");
+      }
+
+      
+      // Überschuss direkt berechnen
+      float ueberschuss = 0;
+      if (!isnan(id(pv_power).state) && !isnan(id(house_consumption).state)) {
+        ueberschuss = id(pv_power).state - id(house_consumption).state;
+      }
+      // RECHTE HÄLFTE: UEBERSCHUSS
+      it.print(126, 95, id(font_winzig), id(mc_gold), "UEBERSCHUSS");
+      if (ueberschuss < 0) {
+        it.print(132, 112, id(font_medium), id(mc_text), "--");
+      } else {
+        it.printf(132, 112, id(font_medium), id(mc_text), "%.0fW", ueberschuss);
+      }
+
+
+      it.filled_rectangle(8, 136, 224, 60, id(mc_panel));
+      it.print(14, 150, id(font_small), id(mc_blue), "AKKU");
+      it.printf(160, 148, id(font_medium), id(mc_text), "%.0f%%", soc);
+
+
+      it.rectangle(16, 170, 208, 19, id(mc_text));
+      it.filled_rectangle(18, 172, (int)(2.04 * soc), 15, id(mc_green));
+
+
+      // Strich startet bei y=174 (2px tiefer) und geht bis y=187 (ganz unten)
+      for (int x = 18; x < 18 + (int)(2.04 * soc); x += 12) {
+        it.line(x, 174, x, 187, id(mc_border));
+      }
+
+      it.filled_rectangle(8, 198, 224, 32, id(mc_amber));
+
+      // AUSS
+      it.print(12, 201, id(font_winzig), id(mc_text), "AUS");
+      it.printf(25, 210, id(font_tiny), id(mc_text), "%.1f", id(temp_out).state);
+      
+      // IN
+      it.print(85, 201, id(font_winzig), id(mc_text), "IN");
+      it.printf(95, 210, id(font_tiny), id(mc_text), "%.1f", id(temp_in).state);
+      
+      // WR
+      it.print(164, 201, id(font_winzig), id(mc_text), "WR");
+      it.printf(170, 210, id(font_tiny), id(mc_text), "%.1f", id(temp_wr).state);
