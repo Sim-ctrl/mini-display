@@ -4,5 +4,6 @@ Mein Design habe ich selbst Entworfen. Ich mag im PV Gagone die Faben AMBER und 
 <img width="825" height="825" alt="image" src="https://github.com/user-attachments/assets/72276beb-7f52-4a8e-a6e2-e73805f17f4c" />
 
 Ich habe zudem noch eine zweite Oberfläche entworfen, da mit die PV Überschusswerte auch wichtig waren: 
+<img width="825" height="825" alt="image" src="https://github.com/user-attachments/assets/10ac932f-1c3f-443a-8280-3ae38596c7aa" />
 
 
